@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'" />
+    <title>Companion</title>
+    <link rel="stylesheet" href="control.css" />
+    <link rel="stylesheet" href="companion.css" />
+  </head>
+  <body>
+    <!-- Remote control for Companion: on or off, how to connect, and every command it can send -->
+    <header class="titlebar"><span class="app-name">Companion</span></header>
+    <div class="companion-status">
+      <span id="dot" class="dot"></span>
+      <div class="status-text"><strong id="state"></strong><span id="state-note" class="hint"></span></div>
+      <label class="switch"><input id="enabled" type="checkbox" /><span>Allow remote control</span></label>
+    </div>
+    <main class="companion">
+      <p id="error" class="hint waiting" hidden></p>
+      <section id="connect" class="card">
+        <h2>Connect</h2>
+        <p class="hint">In Companion, add a <strong>Generic HTTP</strong> connection with this base URL, and send this header on every request.</p>
+        <div class="field">
+          <span>Base URL</span>
+          <div class="copy-row"><code id="url"></code><button type="button" class="quiet" data-copy="#url">Copy</button></div>
+          <small id="hosts" class="hint"></small>
+        </div>
+        <div class="field">
+          <span>Header</span>
+          <div class="copy-row"><code id="header"></code><button type="button" class="quiet" data-copy="#header">Copy</button></div>
+        </div>
+        <div class="field export">
+          <span>Ready-made page</span>
+          <p class="hint">A Companion page with a button for GO, Clear all and every cue, graphic, presentation step, slides zone and stinger, and the connection already set up. In Companion, go to Import / Export, choose Import configuration, and pick the file. The buttons send commands but can't light up for what's on air. The file holds the key, so keep it private, and export again after Make a new key. The director page has only TAKE, Clear all and the stingers, for a director taking what the graphics operator loads; its TAKE button shows what it will take.</p>
+          <div class="copy-row"><button type="button" id="export" class="quiet">Export page for Companion…</button><button type="button" id="export-director" class="quiet">Export director page…</button><span id="exported" class="hint"></span></div>
+        </div>
+        <button type="button" id="new-key" class="quiet danger">Make a new key</button>
+      </section>
+      <section class="card">
+        <h2>Commands</h2>
+        <p class="hint">Make buttons that POST to these paths. Graphics, cues, stingers and zones can also be named by their number in the list or their name.</p>
+        <div id="commands"></div>
+      </section>
+    </main>
+    <script src="stinger50-engine.js"></script>
+    <script src="stinger.js"></script>
+    <script src="companion.js"></script>
+  </body>
+</html>

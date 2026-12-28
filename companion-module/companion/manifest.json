@@ -1,0 +1,23 @@
+{
+  "$schema": "../node_modules/@companion-module/base/assets/manifest.schema.json",
+  "type": "connection",
+  "id": "dryfly",
+  "name": "dryfly",
+  "shortname": "dryfly",
+  "description": "Dryfly live graphics: take, load and clear graphics, fire cues and stingers, and move the slides, with dropdowns from the show",
+  "version": "0.0.0",
+  "license": "MIT",
+  "repository": "",
+  "bugs": "",
+  "maintainers": [{ "name": "Dryfly" }],
+  "legacyIds": [],
+  "runtime": {
+    "type": "node22",
+    "api": "nodejs-ipc",
+    "apiVersion": "0.0.0",
+    "entrypoint": "../src/main.js"
+  },
+  "manufacturer": "Dryfly",
+  "products": ["Dryfly"],
+  "keywords": ["Graphics", "Overlay", "Stinger"]
+}

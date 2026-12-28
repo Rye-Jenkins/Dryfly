@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src http://localhost:*; style-src 'self'; font-src 'self'; media-src file: http://localhost:*; img-src 'self' http://localhost:*" />
+    <title>Dryfly</title>
+    <link rel="stylesheet" href="control.css" />
+    <!-- Every font the graphics and stingers use, bundled so thumbnails work offline -->
+    <link rel="stylesheet" href="../fonts/fonts.css" />
+  </head>
+  <body>
+    <header class="titlebar">
+      <span class="on-air-group"><button id="undo" class="titlebar-button">Undo</button><button id="redo" class="titlebar-button">Redo</button><span id="on-air" class="on-air" hidden></span><button id="key-off" class="key-off" hidden title="Dryfly's key is off on the ATEM, so the program doesn't show these graphics. Turn the key on, on the switcher.">Key off on ATEM</button></span>
+      <span class="app-name">Dryfly</span>
+      <div class="titlebar-buttons">
+        <button id="keys-open" class="titlebar-button" title="Keyboard shortcuts (?)">Keys</button>
+        <button id="project-open" class="titlebar-button" title="Projects"><span id="project-name"></span></button>
+        <button id="output-open" class="titlebar-button"><span id="output-dot" class="dot"></span>UltraStudio</button>
+        <button id="switcher-title" class="titlebar-button" title="The ATEM Dryfly cuts under stingers"><span id="switcher-title-dot" class="dot"></span>Switcher</button>
+        <button id="claude-open" class="titlebar-button" title="Make themes and graphics by chatting with Claude">Claude</button>
+        <button id="remote-open" class="titlebar-button"><span id="remote-dot" class="dot"></span>Companion</button>
+      </div>
+    </header>
+    <main class="console">
+      <section class="program" aria-label="Program">
+        <div class="monitor"><iframe id="preview" title="Program preview"></iframe></div>
+        <div id="next" class="next" hidden>
+          <span id="next-name" class="next-name"></span>
+          <div class="monitor"><iframe id="next-preview" title="What the next GO puts up" tabindex="-1"></iframe></div>
+        </div>
+        <div class="slides-bar">
+          <div id="zone-buttons" class="segmented" role="radiogroup" aria-label="Slides zone"></div>
+          <button id="zones-open" class="quiet">Zones</button>
+          <label class="source camera">
+            <span>Camera</span>
+            <select id="camera" title="A picture of what might be on camera, behind the previews here only. It never goes to the program."></select>
+          </label>
+          <label class="source">
+            <span>Slides from</span>
+            <input id="slides-url" type="url" spellcheck="false" />
+          </label>
+        </div>
+      </section>
+
+      <section class="cart" aria-label="Graphics">
+        <div class="cart-head">
+          <div class="tabs" role="tablist">
+            <button role="tab" data-view="graphics">Graphics</button>
+            <button role="tab" data-view="cues">Cues</button>
+            <button role="tab" data-view="stingers">Stingers</button>
+            <button role="tab" data-view="sounds">Sounds</button>
+          </div>
+          <div class="cart-actions">
+            <button id="show-theme-open" class="quiet" data-view-only="graphics">Show theme</button>
+            <button id="clear-all" class="quiet danger" title="Clear all graphics, stop sounds and stop waiting cues (Esc)">Clear all</button>
+            <div class="menu-wrap" data-view-only="graphics">
+              <button id="add" class="quiet" aria-haspopup="menu" aria-expanded="false">Add graphic</button>
+              <div id="add-menu" class="menu" role="menu" hidden></div>
+            </div>
+            <button id="add-cue" class="quiet" data-view-only="cues" title="Adds a cue that takes what's on air now">Add cue</button>
+            <button id="switcher-open" class="quiet" data-view-only="stingers"><span id="switcher-dot" class="dot"></span> Switcher</button>
+            <button id="add-video-stinger" class="quiet" data-view-only="stingers">Add video stinger</button>
+            <button id="add-stinger" class="quiet" data-view-only="stingers">Add stinger</button>
+            <button id="add-sound" class="quiet" data-view-only="sounds">Add sound</button>
+          </div>
+        </div>
+        <div id="go-bar" class="go-bar" data-view-only="cues">
+          <button id="go" class="go" title="Take what's loaded, or fire the next cue (Space)">GO</button>
+          <div class="standby"><span>Next</span><strong id="standby-name"></strong></div>
+          <button type="button" id="to-top" class="quiet" title="Make cue 1 next, ready to run the list again" hidden>Back to the top</button>
+        </div>
+        <ol id="cart-list" class="rows" data-view-only="graphics"></ol>
+        <ol id="cue-list" class="rows" data-view-only="cues"></ol>
+        <p id="stinger-note" class="hint waiting" data-view-only="stingers" hidden></p>
+        <ol id="stinger-list" class="rows" data-view-only="stingers"></ol>
+        <ol id="sound-list" class="rows" data-view-only="sounds"></ol>
+        <p id="cart-empty" class="empty" hidden></p>
+      </section>
+
+      <aside class="editor" aria-label="Edit graphic">
+        <div id="editor-empty" class="empty">Pick a graphic to edit it.</div>
+        <form id="zones-form" hidden>
+          <h2>Slides zones</h2>
+          <p class="hint">Where the slides can sit on the 1920 × 1080 program, in pixels from the top left. Height follows the width at 16:9. Each zone uses its animation to get there.</p>
+          <div id="zone-list"></div>
+          <button type="button" id="add-zone" class="quiet">Add zone</button>
+          <h2 class="later">Animations</h2>
+          <div id="animation-list"></div>
+          <button type="button" id="add-animation" class="quiet">Add animation</button>
+        </form>
+        <form id="output-form" hidden>
+          <h2>UltraStudio</h2>
+          <p class="hint">Sends the program to the ATEM at 1080p59.94: fill from SDI A, key from SDI B. On the ATEM, key it with Pre Multiplied Key on.</p>
+          <label class="switch"><input id="output-enabled" type="checkbox" /><span>Send fill and key</span></label>
+          <p id="output-status" class="hint"></p>
+          <div class="field">
+            <span>Or, in OBS, add this as a Browser source at 1920 × 1080. Only one of them can use the UltraStudio at a time.</span>
+            <div class="copy-row"><code id="output-url"></code><button type="button" class="quiet" data-copy="#output-url">Copy</button></div>
+          </div>
+          <label class="field">
+            <span>Sound offset</span>
+            <span class="with-unit"><input id="sound-offset" type="number" min="0" max="1000" step="1" placeholder="0" /><span>ms</span></span>
+          </label>
+          <p class="hint">How long videos' and stingers' sound waits, so it reaches air with its picture, which takes longer to get there. Set it once on the rig: play the sync test clip (see the README) and raise it until the beep lands on the flash.</p>
+        </form>
+        <form id="switcher-form" hidden>
+          <h2>Switcher</h2>
+          <p class="hint">Dryfly cuts this ATEM while a stinger covers the screen. Set Preview first; the stinger takes it to Program.</p>
+          <label class="field"><span>ATEM address</span><input id="switcher-address" type="text" spellcheck="false" placeholder="192.168.10.240" /></label>
+          <p id="switcher-status" class="hint"></p>
+          <label class="field">
+            <span>Dryfly's key</span>
+            <select id="switcher-key"></select>
+          </label>
+          <p id="switcher-key-status" class="hint">The ATEM key with Dryfly's fill and key. Dryfly warns when graphics are up but this key is off air.</p>
+          <label class="field">
+            <span>Cut offset</span>
+            <span class="with-unit"><input id="switcher-offset" type="number" step="1" placeholder="0" /><span>ms</span></span>
+          </label>
+          <p class="hint">Calibrate once on the real rig. If you see the cut before the stinger covers the screen, raise this; if after, lower it. One frame is about 17 ms.</p>
+        </form>
+        <form id="stinger-form" hidden>
+          <h2>Stinger</h2>
+          <div id="stinger-video-fields">
+            <label class="field"><span>Name</span><input id="stinger-name" type="text" /></label>
+            <div id="stinger-video-link" class="field">
+              <span>Video</span>
+              <p class="hint link-file"></p>
+              <button type="button" id="stinger-video-relink" class="quiet">Relink…</button>
+            </div>
+            <div class="monitor"><video id="stinger-preview" controls muted preload="auto"></video></div>
+            <label class="field">
+              <span>Cut at</span>
+              <span class="with-unit"><input id="stinger-cut" type="number" min="0" step="0.01" /><span>s</span></span>
+            </label>
+            <button type="button" id="stinger-cut-here" class="quiet">Cut at the frame shown</button>
+            <p class="hint">Scrub to the frame where the video covers the whole screen. Make the video with transparency around it: WebM (VP9) with alpha.</p>
+          </div>
+          <div id="stinger-look-fields">
+          <label class="field"><span>Look</span><select id="stinger-look"></select></label>
+          <label class="field"><span>Variation</span><select id="stinger-variation"></select></label>
+          <div class="field">
+            <span>Colours</span>
+            <div id="stinger-colours" class="chips" role="radiogroup" aria-label="Stinger colours"></div>
+          </div>
+          <label class="field"><span>Headline</span><input id="stinger-head" type="text" /></label>
+          <label class="field"><span>Subline</span><input id="stinger-sub" type="text" /></label>
+          <label class="field"><span>Tag</span><input id="stinger-tag" type="text" /></label>
+          </div>
+          <label class="field"><span>Sound</span><select id="stinger-sound"></select></label>
+          <div id="stinger-sound-link" class="field">
+            <span>File</span>
+            <p class="hint link-file"></p>
+            <button type="button" id="stinger-sound-pick" class="quiet">Choose…</button>
+          </div>
+          <label class="field">
+            <span>Sound volume</span>
+            <span class="with-unit"><input id="stinger-volume" type="number" min="0" max="100" step="5" placeholder="70" /><span>%</span></span>
+          </label>
+          <p id="stinger-hint" class="hint"></p>
+          <div class="editor-actions">
+            <button type="button" id="stinger-remove" class="quiet danger">Remove</button>
+          </div>
+        </form>
+        <form id="sound-form" hidden>
+          <h2>Sound</h2>
+          <label class="field"><span>Name</span><input id="sound-name" type="text" /></label>
+          <label class="field">
+            <span>Volume</span>
+            <span class="with-unit"><input id="sound-volume" type="number" min="0" max="100" step="5" placeholder="100" /><span>%</span></span>
+          </label>
+          <div id="sound-link" class="field">
+            <span>File</span>
+            <p class="hint link-file"></p>
+            <button type="button" id="sound-relink" class="quiet">Relink…</button>
+          </div>
+          <p class="hint">Plays out of this Mac's sound output. Esc and Clear all stop every sound.</p>
+          <div class="editor-actions">
+            <button type="button" id="sound-remove" class="quiet danger">Remove</button>
+          </div>
+        </form>
+        <form id="show-form" hidden>
+          <h2>Show theme</h2>
+          <p class="hint">Every graphic uses this unless you pick a different theme for it.</p>
+          <canvas id="show-preview" class="preview big sticky" aria-hidden="true"></canvas>
+          <label class="field">
+            <span>Theme</span>
+            <select id="show-theme"></select>
+          </label>
+          <div class="field">
+            <span>Colours</span>
+            <div id="show-palettes" class="chips" role="radiogroup" aria-label="Show colours"></div>
+          </div>
+          <details class="field">
+            <summary>See every theme</summary>
+            <div id="show-themes" class="tiles" role="radiogroup" aria-label="Show theme"></div>
+          </details>
+          <button type="button" id="theme-new" class="quiet">New theme from this</button>
+          <fieldset id="theme-edit" class="own-theme" hidden>
+            <legend>Your theme</legend>
+            <p class="hint">Changes show in the previews straight away. A graphic on air keeps the old version until you press Update.</p>
+            <label class="field"><span>Name</span><input id="own-name" type="text" /></label>
+            <label class="field"><span>Heading font</span><select id="own-display"></select></label>
+            <label class="field"><span>Text font</span><select id="own-body"></select></label>
+            <label class="switch"><input id="own-upper" type="checkbox" /><span>Capital letters in headings</span></label>
+            <div class="field">
+              <span>Colours</span>
+              <div class="swatches">
+                <label><input type="color" data-colour="main" />Panel</label>
+                <label><input type="color" data-colour="mainText" />Panel text</label>
+                <label><input type="color" data-colour="sub" />Second line</label>
+                <label><input type="color" data-colour="alt" />Second panel</label>
+                <label><input type="color" data-colour="altText" />Its text</label>
+                <label><input type="color" data-colour="accent" />Accent</label>
+                <label><input type="color" data-colour="accentText" />Accent text</label>
+              </div>
+            </div>
+            <label class="field"><span>Panel opacity</span><span class="with-unit"><input id="own-opacity" type="number" min="20" max="100" step="5" /><span>%</span></span></label>
+            <label class="field">
+              <span>Shape</span>
+              <select id="own-shape">
+                <option value="square">Square</option><option value="round">Rounded</option><option value="pill">Pill</option>
+                <option value="slant">Slanted</option><option value="tab">Cut corner</option><option value="glass">Glass</option><option value="pixel">Pixel</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Animation</span>
+              <select id="own-anim">
+                <option value="wipe">Wipe</option><option value="slide">Slide</option><option value="rise">Rise</option><option value="fade">Fade</option>
+                <option value="pop">Pop</option><option value="flip">Flip</option><option value="steps">Steps</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Mark before the name</span>
+              <select id="own-lead">
+                <option value="">None</option><option value="chevrons">Chevrons</option><option value="star">Star</option>
+                <option value="sun">Sunset</option><option value="wave">Waveform</option><option value="duck">Duck</option>
+              </select>
+            </label>
+            <label class="field"><span>Gap between panels</span><span class="with-unit"><input id="own-gap" type="number" min="0" max="40" step="2" /><span>px</span></span></label>
+            <div class="field">
+              <span>Details</span>
+              <label class="switch"><input type="checkbox" data-flag="shadow" /><span>Soft shadow</span></label>
+              <label class="switch"><input type="checkbox" data-flag="textShadow" /><span>Text shadow</span></label>
+              <label class="switch"><input type="checkbox" data-flag="stripe" /><span>Accent stripe</span></label>
+              <label class="switch"><input type="checkbox" data-flag="edge" /><span>Accent underline</span></label>
+              <label class="switch"><input type="checkbox" data-flag="rule" /><span>Thin rule</span></label>
+              <label class="switch"><input type="checkbox" data-flag="scan" /><span>Scan lines</span></label>
+              <label class="switch"><input type="checkbox" data-flag="grid" /><span>Grid</span></label>
+              <label class="switch"><input type="checkbox" data-flag="halftone" /><span>Halftone dots</span></label>
+              <label class="switch"><input type="checkbox" data-flag="chalk" /><span>Chalk dust</span></label>
+              <label class="switch"><input type="checkbox" data-flag="flap" /><span>Split-flap</span></label>
+            </div>
+            <button type="button" id="own-remove" class="quiet danger">Remove this theme</button>
+          </fieldset>
+          <div id="show-apply" class="ask" hidden>
+            <p id="show-apply-text"></p>
+            <button type="button" id="show-apply-yes" class="quiet">Use for all</button>
+            <button type="button" id="show-apply-no" class="quiet">Keep their own</button>
+          </div>
+        </form>
+        <form id="project-form" hidden>
+          <h2>Projects</h2>
+          <p class="hint">Each project keeps its own graphics, cues, stingers, slides zones and theme, and saves as you change it. The UltraStudio and switcher settings stay with this Mac. Opening a project clears what's on air.</p>
+          <div id="project-list"></div>
+          <p id="project-empty" class="hint">No projects yet.</p>
+          <p id="project-status" class="hint waiting" hidden></p>
+          <label class="field"><span>Save this show as a new project</span><input id="project-new" type="text" placeholder="Sunday service" /></label>
+          <button type="submit" class="quiet">Save as project</button>
+        </form>
+        <form id="editor-form" hidden>
+          <h2 id="editor-title"></h2>
+          <div id="theme-controls">
+            <canvas id="theme-preview" class="preview big" aria-hidden="true"></canvas>
+            <label class="field">
+              <span>Theme</span>
+              <select id="theme"></select>
+            </label>
+            <div class="field" id="palettes-field">
+              <span>Colours</span>
+              <div id="palettes" class="chips" role="radiogroup" aria-label="Colours"></div>
+            </div>
+            <details class="field">
+              <summary>See every theme</summary>
+              <div id="themes" class="tiles" role="radiogroup" aria-label="Theme"></div>
+            </details>
+          </div>
+          <div id="editor-fields"></div>
+          <div id="sheet" class="field">
+            <span>Spreadsheet</span>
+            <p id="sheet-file" class="hint link-file"></p>
+            <p id="sheet-problem" class="hint waiting"></p>
+            <div id="sheet-form" class="zone">
+              <label><span>Row</span><select id="sheet-row"></select></label>
+              <div id="sheet-columns"></div>
+              <label class="check"><input id="sheet-auto" type="checkbox" /><span>Update by itself on air</span></label>
+              <button type="button" id="sheet-all" class="quiet"></button>
+            </div>
+            <div class="sheet-buttons">
+              <button type="button" id="sheet-link" class="quiet"></button>
+              <button type="button" id="sheet-unlink" class="quiet danger">Unlink</button>
+            </div>
+          </div>
+          <div class="zone" role="group" aria-label="X, Y and scale">
+            <div class="zone-row">
+              <label><span>X</span><input id="x" type="number" step="1" placeholder="0" /></label>
+              <label><span>Y</span><input id="y" type="number" step="1" placeholder="0" /></label>
+              <label><span>Scale %</span><input id="size" type="number" min="10" max="400" step="5" placeholder="100" /></label>
+            </div>
+            <p class="hint">X moves it right and Y down, in pixels from its usual place. Minus goes left and up.</p>
+          </div>
+          <div id="media-link" class="field">
+            <span>File</span>
+            <p class="hint link-file"></p>
+            <button type="button" id="media-relink" class="quiet">Relink…</button>
+          </div>
+          <div id="ograf-steps" class="field">
+            <span>Step</span>
+            <p id="ograf-step" class="hint" aria-live="polite"></p>
+            <div class="sheet-buttons">
+              <button type="button" id="ograf-previous" class="quiet">Previous step</button>
+              <button type="button" id="ograf-next" class="quiet">Next step</button>
+            </div>
+          </div>
+          <div id="model-controls" class="field">
+            <span>Grows from</span>
+            <div id="model-from"></div>
+            <span>Position</span>
+            <div id="model-zone"></div>
+            <label class="field"><span>Spin (degrees a second)</span><input id="model-spin" type="number" step="1" /></label>
+            <label class="field"><span>Tilt (degrees)</span><input id="model-tilt" type="number" step="1" min="-90" max="90" /></label>
+            <p class="hint">It grows out of one zone into another, turning, and shrinks back when cleared. Changes here go on air at once.</p>
+          </div>
+          <div id="presentation-controls" class="field">
+            <span>Position</span>
+            <div id="presentation-zone"></div>
+            <span>Step</span>
+            <p id="presentation-step" class="hint" aria-live="polite"></p>
+            <div class="deck-peeks">
+              <button type="button" id="presentation-previous" class="deck-peek"><span class="deck-thumb" aria-hidden="true"></span><span>Previous step</span></button>
+              <button type="button" id="presentation-next" class="deck-peek"><span class="deck-thumb" aria-hidden="true"></span><span>Next step</span></button>
+            </div>
+            <span>Slides</span>
+            <div id="presentation-slides" class="deck-slides" role="list" aria-label="Go to a slide"></div>
+          </div>
+          <div id="presentation-fonts" class="field">
+            <span>Fonts</span>
+            <p id="presentation-fonts-text" class="hint waiting"></p>
+            <button type="button" id="presentation-download" class="quiet">Download fonts</button>
+          </div>
+          <div id="video-controls">
+            <label class="field">
+              <span>Volume</span>
+              <span class="with-unit"><input id="video-volume" type="number" min="0" max="100" step="5" placeholder="100" /><span>%</span></span>
+            </label>
+            <label class="field">
+              <span>Hold first frame</span>
+              <span class="with-unit"><input id="video-holdStart" type="number" min="0" step="0.5" placeholder="None" /><span>seconds</span></span>
+            </label>
+            <label class="field">
+              <span>Hold last frame</span>
+              <span class="with-unit"><input id="video-holdEnd" type="number" min="0" step="0.5" placeholder="None" /><span>seconds</span></span>
+            </label>
+            <label class="switch"><input id="video-holdUntilCleared" type="checkbox" /><span>Hold last frame until cleared</span></label>
+            <div class="field">
+              <span>Trim</span>
+              <p id="video-trim" class="hint link-file"></p>
+              <button type="button" id="video-trim-open" class="quiet">Set in and out points…</button>
+            </div>
+            <div class="field">
+              <span>Load to</span>
+              <div class="monitor"><video id="video-preview" controls muted preload="auto"></video></div>
+              <div class="editor-actions">
+                <input id="video-loadAt" type="text" spellcheck="false" placeholder="From the top" aria-label="Load to time, minutes:seconds" />
+                <button type="button" id="video-load-here" class="quiet">Use this frame</button>
+                <button type="button" id="video-load-take" class="quiet">Take from here</button>
+              </div>
+              <p id="video-load-hint" class="hint"></p>
+            </div>
+            <label class="switch"><input id="video-fadeIn" type="checkbox" /><span>Fade sound up (0.5 s)</span></label>
+            <label class="switch"><input id="video-fadeOut" type="checkbox" /><span>Fade sound down (0.5 s)</span></label>
+            <label class="switch"><input id="video-lockSync" type="checkbox" /><span>Locked sync</span></label>
+            <p class="hint">Plays its sound with Web Audio and keeps picture and sound on the clock the whole way through, rather than only starting them together. Its sound is loaded into memory ahead.</p>
+            <p id="video-sync" class="hint" aria-live="off" hidden></p>
+            <label class="field"><span>Way in</span><select id="video-in"></select></label>
+            <label class="field"><span>Way out</span><select id="video-out"></select></label>
+            <label class="field"><span>Head stinger</span><select id="video-head"></select></label>
+            <label class="field"><span>Tail stinger</span><select id="video-tail"></select></label>
+            <p id="video-hint" class="hint"></p>
+          </div>
+          <div id="font-sizes">
+            <label class="field">
+              <span>Heading size</span>
+              <span class="with-unit"><input id="headingSize" type="number" min="10" max="400" step="5" placeholder="100" /><span>% of the theme's</span></span>
+            </label>
+            <label class="field">
+              <span>Text size</span>
+              <span class="with-unit"><input id="textSize" type="number" min="10" max="400" step="5" placeholder="100" /><span>% of the theme's</span></span>
+            </label>
+            <label class="field">
+              <span>Padding</span>
+              <span class="with-unit"><input id="padding" type="number" min="0" max="400" step="5" placeholder="100" /><span>% of the theme's</span></span>
+            </label>
+            <label class="field">
+              <span>Letter spacing</span>
+              <span class="with-unit"><input id="tracking" type="number" min="-10" max="40" step="0.5" placeholder="0" /><span>px more than the theme's</span></span>
+            </label>
+            <label class="field">
+              <span>Panel opacity</span>
+              <span class="with-unit"><input id="opacity" type="number" min="0" max="100" step="5" placeholder="Theme's" /><span>%</span></span>
+            </label>
+          </div>
+          <label class="field">
+            <span>Stay on air</span>
+            <span class="with-unit"><input id="hold" type="number" min="0" step="0.5" placeholder="Until cleared" /><span>seconds</span></span>
+          </label>
+          <p id="editor-hint" class="hint"></p>
+          <div class="editor-actions">
+            <button type="button" id="duplicate" class="quiet">Duplicate</button>
+            <button type="button" id="remove" class="quiet danger">Remove</button>
+          </div>
+        </form>
+        <form id="cue-form" hidden>
+          <h2>Cue</h2>
+          <label class="field"><span>Name</span><input id="cue-name" type="text" /></label>
+          <div class="field">
+            <span>Graphics</span>
+            <div id="cue-actions" class="cue-actions"></div>
+          </div>
+          <label class="field">
+            <span>Slides</span>
+            <select id="cue-slides"></select>
+          </label>
+          <label class="field" id="cue-animation-field">
+            <span>Slides animation</span>
+            <select id="cue-animation"></select>
+          </label>
+          <label class="field">
+            <span>Stinger</span>
+            <select id="cue-stinger"></select>
+            <small class="hint">Plays first. The graphics and slides change at its cut, hidden under it.</small>
+          </label>
+          <label class="field">
+            <span>Wait before firing</span>
+            <span class="with-unit"><input id="cue-wait" type="number" min="0" step="0.5" placeholder="0" /><span>seconds</span></span>
+          </label>
+          <div class="field">
+            <span>Then</span>
+            <div id="cue-next" class="choices" role="radiogroup" aria-label="Then"></div>
+          </div>
+          <div class="editor-actions">
+            <button type="button" id="cue-standby" class="quiet">Make it next</button>
+            <button type="button" id="cue-remove" class="quiet danger">Remove</button>
+          </div>
+        </form>
+      </aside>
+    </main>
+    <script src="overlay50-engine.js"></script>
+    <script src="show.js"></script>
+    <script src="themes.js"></script>
+    <script src="sheet.js"></script>
+    <script src="ograf.js"></script>
+    <script src="place.js"></script>
+    <script src="stinger50-engine.js"></script>
+    <script src="stinger.js"></script>
+    <script src="control.js"></script>
+    <dialog id="keys" class="keys" aria-label="Keyboard shortcuts">
+      <h2>Keyboard shortcuts</h2>
+      <dl id="keys-list"></dl>
+      <p class="keys-note">They work whenever you aren't typing in a field.</p>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+  </body>
+</html>

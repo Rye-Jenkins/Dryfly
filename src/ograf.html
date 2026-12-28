@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OGraf graphic</title>
+    <!-- Runs one OGraf graphic, in a sandboxed frame served as if in the graphic's own folder. The page around it says
+         what to do: load, play, update, stop. It answers loaded, stopped or failed. -->
+    <style>
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+      #graphic { display: block; position: absolute; inset: 0; }
+    </style>
+  </head>
+  <body>
+    <script>
+      const tell = (type, message) => parent.postMessage({ ograf: type, message }, "*");
+      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+      /** Calls one of the graphic's actions; an answer of 400 or more is a failure. */
+      async function act(graphic, action, params) {
+        const answer = await graphic[action](params);
+        if (answer?.statusCode >= 400) throw new Error(answer.statusMessage || `${action} answered ${answer.statusCode}`);
+      }
+      async function load({ main, data }) {
+        const { default: Graphic } = await import(new URL(main.replace(/^\/+/, ""), location.href));
+        if (typeof Graphic !== "function") throw new Error(`${main} has no web component to show`);
+        let tag = customElements.getName(Graphic); // it may have named itself
+        if (!tag) customElements.define((tag = "dryfly-ograf"), Graphic);
+        const graphic = Object.assign(document.createElement(tag), { id: "graphic" });
+        document.body.append(graphic);
+        await act(graphic, "load", { data, renderType: "realtime", renderCharacteristics: { resolution: { width: 1920, height: 1080 }, frameRate: 60, accessToPublicInternet: false } });
+        tell("loaded");
+        return graphic;
+      }
+      let loading = null;
+      addEventListener("message", async ({ source, data: { ograf, ...params } }) => {
+        if (source !== parent) return;
+        try {
+          if (ograf === "load") return void (await (loading = load(params)));
+          const graphic = await loading; // then any action may come at any time, even mid-animation
+          if (ograf === "play") await act(graphic, "playAction", params);
+          if (ograf === "update") await act(graphic, "updateAction", params);
+          if (ograf === "stop") {
+            await act(graphic, "stopAction", params);
+            await Promise.race([graphic.dispose({}), wait(500)]);
+          }
+        } catch (error) {
+          tell("failed", error?.message ?? String(error));
+        }
+        if (ograf === "stop") tell("stopped");
+      });
+    </script>
+  </body>
+</html>

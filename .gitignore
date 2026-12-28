@@ -1,0 +1,18 @@
+node_modules/
+decklink/dryfly-decklink
+.DS_Store
+
+# The Presenter.js test decks from before Dryfly; kept beside it but not part of the app
+dmx-deck/
+test-deck/
+.claude/settings.local.json
+
+# The sync test clip (build/make-sync-clip.mjs)
+sync-test.mp4
+
+# Dryfly.app, made by npm run package
+dist/
+
+# The Companion module package, made by npm run package in companion-module/
+companion-module/*.tgz
+companion-module/pkg/

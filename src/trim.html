@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; media-src http://localhost:*; connect-src http://localhost:*" />
+    <title>Trim</title>
+    <link rel="stylesheet" href="control.css" />
+    <link rel="stylesheet" href="trim.css" />
+  </head>
+  <body>
+    <!-- Trim a video: pick its in and out points on a timeline with its sound's waveform -->
+    <header class="titlebar"><span id="trim-title" class="app-name">Trim</span></header>
+    <div class="trim-video"><video id="video" preload="auto"></video></div>
+    <div class="trim-bar">
+      <div class="readout"><span>Playhead</span><strong id="at">00:00:00</strong></div>
+      <div class="readout"><span>In</span><strong id="in-at">00:00:00</strong></div>
+      <div class="readout"><span>Out</span><strong id="out-at">00:00:00</strong></div>
+      <div class="readout"><span>Length</span><strong id="length">0.0 s</strong></div>
+      <div class="trim-buttons">
+        <button type="button" id="set-in" class="take" title="Set the in point here (I)">Set in</button>
+        <button type="button" id="set-out" class="take" title="Set the out point here (O)">Set out</button>
+        <button type="button" id="play" class="quiet" title="Play or pause (Space)">Play</button>
+        <button type="button" id="play-trim" class="quiet" title="Play from the in point to the out point (P)">Play trim</button>
+        <button type="button" id="reset" class="quiet">Reset</button>
+      </div>
+    </div>
+    <div class="trim-zoom">
+      <span>Zoom</span>
+      <input id="zoom" type="range" min="0" max="1" step="0.001" value="0" aria-label="Timeline zoom" />
+      <span id="zoom-note" class="hint"></span>
+    </div>
+    <canvas id="timeline" aria-label="Timeline: drag to move the playhead, or drag the in and out markers"></canvas>
+    <footer class="trim-foot">
+      <p class="hint">Drag the timeline to scrub, or drag the in and out markers. ← → a frame (Shift: a second), ↑ ↓ to the in or out point, I and O set them, Space plays, + and − or ⌘-scroll zoom, scroll to move along.</p>
+      <div class="trim-buttons">
+        <button type="button" id="cancel" class="quiet">Cancel</button>
+        <button type="button" id="save" class="take">Save</button>
+      </div>
+    </footer>
+    <script src="show.js"></script>
+    <script src="trim.js"></script>
+  </body>
+</html>

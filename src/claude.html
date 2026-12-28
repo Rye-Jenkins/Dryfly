@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src http://localhost:*; style-src 'self'; font-src 'self'; img-src 'self' data: blob:" />
+    <title>Claude</title>
+    <link rel="stylesheet" href="control.css" />
+    <link rel="stylesheet" href="claude.css" />
+    <link rel="stylesheet" href="../fonts/fonts.css" />
+  </head>
+  <body>
+    <!-- Chat with Claude to make themes (presets for every built-in graphic) and looks (one-off graphics), then save them -->
+    <header class="titlebar">
+      <span class="app-name">Claude</span>
+      <div class="titlebar-buttons"><button type="button" id="new-chat" class="titlebar-button">New chat</button></div>
+    </header>
+    <main class="claude">
+      <section class="chat" aria-label="Chat">
+        <ol id="messages" class="messages" aria-live="polite">
+          <li class="intro">
+            <p>Describe a preset for your show, a stinger, or a graphic you need, and refine it by talking. Attach a logo or a screenshot of a style you like and Claude will match it.</p>
+            <div id="ideas" class="ideas"></div>
+          </li>
+        </ol>
+        <form id="composer" class="composer">
+          <div id="pending" class="pending" hidden></div>
+          <textarea id="words" rows="3" placeholder="A warm theatre preset, burgundy and gold"></textarea>
+          <div class="composer-row">
+            <button type="button" id="attach" class="quiet">Attach picture…</button>
+            <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden />
+            <span id="working" class="hint" hidden>Claude is designing. This can take a minute.</span>
+            <button type="submit" id="send" class="send">Send</button>
+          </div>
+          <p class="hint privacy">Your words and pictures go to Claude through Claude Code on this Mac. Your show is never sent.</p>
+        </form>
+      </section>
+      <section class="studio" aria-label="Draft">
+        <div id="empty" class="empty"><p class="hint">What Claude makes shows here.</p></div>
+        <div id="options" class="options" role="radiogroup" aria-label="Options" hidden></div>
+        <div id="theme-draft" class="samples" hidden></div>
+        <div id="stinger-draft" class="stinger-draft" hidden></div>
+        <div id="look-draft" hidden>
+          <div class="monitor"><iframe id="look-preview" title="Look preview"></iframe></div>
+          <p id="look-fields" class="hint"></p>
+        </div>
+        <form id="save" class="save" hidden>
+          <label class="field"><span id="save-label">Save as</span><input id="name" type="text" spellcheck="false" /></label>
+          <div class="save-row">
+            <button type="submit" id="save-go" class="quiet">Save</button>
+            <button type="button" id="save-use" class="quiet">Save and use as show theme</button>
+            <span id="saved" class="hint"></span>
+          </div>
+        </form>
+      </section>
+    </main>
+    <script src="overlay50-engine.js"></script>
+    <script src="stinger50-engine.js"></script>
+    <script src="stinger.js"></script>
+    <script src="claude.js"></script>
+  </body>
+</html>

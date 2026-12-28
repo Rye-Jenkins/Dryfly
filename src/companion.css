@@ -1,0 +1,23 @@
+/* The Companion window, on top of control.css's colours and buttons */
+.companion-status { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--stone); }
+.companion-status .dot { width: 10px; height: 10px; flex: none; }
+.status-text { flex: 1; display: grid; }
+.status-text .hint { margin: 0; }
+.companion-status .switch { margin: 0; }
+.companion { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px 24px; display: grid; gap: 16px; align-content: start; }
+.companion > .hint { margin: 0; }
+.card { padding: 14px 16px; border-radius: var(--radius-large); background: var(--stone); box-shadow: inset 0 0 0 1px var(--line); }
+.card[hidden] { display: none; }
+.card > .hint { margin: 4px 0 14px; }
+.card .hint strong { color: var(--text); font-weight: 600; }
+#new-key { padding-left: 0; }
+#hosts { margin: 0; }
+.group + .group { margin-top: 14px; }
+.group h3 { margin: 0 0 6px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.command { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); }
+.command .copy-row code { display: flex; gap: 8px; }
+.method { flex: none; color: var(--current); font-weight: 600; }
+.method.get { color: #3f9b62; }
+.command .quiet { min-width: 64px; }
+.export .hint { margin: 0 0 8px; }
+#export { padding-left: 0; }

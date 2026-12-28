@@ -1,0 +1,23 @@
+{
+  "name": "dryfly",
+  "productName": "Dryfly",
+  "version": "0.1.0",
+  "description": "Live graphics for presenters: edit and fire overlays, move a presenter's slides, and send it all to air.",
+  "license": "MIT",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "build:decklink": "clang++ -std=c++17 -O2 -Wall -framework CoreFoundation -I decklink/sdk decklink/output.cpp decklink/sdk/DeckLinkAPIDispatch.cpp -o decklink/dryfly-decklink",
+    "package": "npm run build:decklink && node build/package.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.7.0"
+  },
+  "dependencies": {
+    "atem-connection": "3.11.1",
+    "lottie-web": "5.13.0",
+    "three": "^0.180.0"
+  }
+}

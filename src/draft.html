@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dryfly draft</title>
+    <!-- The control window's preview of the look Claude is designing: it plays in, holds, plays out, and again -->
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <style>
+      html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+      #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <script src="/src/template.js"></script>
+    <script>
+      const stage = document.getElementById("stage");
+      const fit = () => (stage.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`);
+      addEventListener("resize", fit);
+      fit();
+      fetch("/draft-look").then((response) => response.text()).then((markup) => {
+        // Each field shows its own name, so the operator sees where their text goes
+        const fields = Object.fromEntries(DryFlyTemplate.fieldsOf(markup).map((k) => [k, k.charAt(0).toUpperCase() + k.slice(1).replace(/[-_]/g, " ")]));
+        const play = () => {
+          // In its own shadow root, as on air (program.js lookElement), so the preview shows what air will
+          const holder = document.createElement("div");
+          const inner = document.createElement("div");
+          holder.attachShadow({ mode: "open" }).append(inner);
+          inner.innerHTML = DryFlyTemplate.fill(markup, fields);
+          stage.replaceChildren(holder);
+          setTimeout(() => inner.classList.add("out"), 3000);
+          setTimeout(play, 4500);
+        };
+        if (markup) play();
+      });
+    </script>
+  </body>
+</html>
